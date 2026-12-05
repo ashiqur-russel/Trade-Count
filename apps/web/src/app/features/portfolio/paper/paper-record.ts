@@ -11,6 +11,35 @@ export interface PaperRecord {
   days: PaperDay[];
   /** The agent's orders waiting for their price; absent in records published before orders were. */
   orders?: PaperOrder[];
+  /** The agent's paper option calls; absent in records published before options were. */
+  options?: PaperOptions;
+}
+
+/** Option calls traded on paper with their own cash, separate from the stock portfolio. */
+export interface PaperOptions {
+  startCash: number;
+  cash: number;
+  positions: PaperOption[];
+}
+
+export interface PaperOption {
+  id: string;
+  underlying: string;
+  contractSymbol: string;
+  strikeUsd: number;
+  expiry: string;
+  contracts: number;
+  /** Price paid per share; one contract covers 100 shares. */
+  premiumUsd: number;
+  breakEvenUsd: number;
+  openedOn: string;
+  costEur: number;
+  status: 'open' | 'closed';
+  /** Latest value while open (absent when it could not be priced), proceeds once closed. */
+  valueEur?: number;
+  stockUsd?: number;
+  closedOn?: string;
+  reason?: 'sold' | 'expired';
 }
 
 export interface PaperStock {
@@ -60,6 +89,35 @@ export interface PaperDay {
 const isDate = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const isNumber = (value: unknown) => typeof value === 'number' && Number.isFinite(value);
 
+const isOptional = (value: unknown, check: (v: unknown) => boolean) => value === undefined || check(value);
+
+function isPaperOptions(options: Partial<PaperOptions>): boolean {
+  return (
+    isNumber(options?.startCash) &&
+    isNumber(options.cash) &&
+    Array.isArray(options.positions) &&
+    options.positions.every(
+      (p) =>
+        typeof p?.id === 'string' &&
+        typeof p.underlying === 'string' &&
+        typeof p.contractSymbol === 'string' &&
+        isNumber(p.strikeUsd) &&
+        isDate(p.expiry) &&
+        Number.isInteger(p.contracts) &&
+        p.contracts > 0 &&
+        isNumber(p.premiumUsd) &&
+        isNumber(p.breakEvenUsd) &&
+        isDate(p.openedOn) &&
+        isNumber(p.costEur) &&
+        (p.status === 'open' || p.status === 'closed') &&
+        isOptional(p.valueEur, isNumber) &&
+        isOptional(p.stockUsd, isNumber) &&
+        isOptional(p.closedOn, isDate) &&
+        (p.reason === undefined || p.reason === 'sold' || p.reason === 'expired'),
+    )
+  );
+}
+
 export function parsePaperRecord(json: string): PaperRecord {
   const value = JSON.parse(json) as Partial<PaperRecord> | null;
   const symbols = new Set(Array.isArray(value?.stocks) ? value.stocks.map((s) => s?.symbol) : []);
@@ -99,7 +157,8 @@ export function parsePaperRecord(json: string): PaperRecord {
             (o.shares === undefined || (Number.isInteger(o.shares) && o.shares > 0)) &&
             (o.from === undefined || isDate(o.from)) &&
             (o.until === undefined || isDate(o.until)),
-        )));
+        ))) &&
+    (value.options === undefined || isPaperOptions(value.options));
   if (!valid) throw new Error('Unreadable paper record');
   return value as PaperRecord;
 }

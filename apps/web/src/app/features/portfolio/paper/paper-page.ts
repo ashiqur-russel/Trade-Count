@@ -4,6 +4,7 @@ import { Pill } from '../../../shared/ui';
 import { DISPLAY_PIPES } from '../format/display-pipes';
 import { profitTone } from '../format/display-format';
 import { paperFigures } from './paper-figures';
+import { paperOptionFigures } from './paper-option-figures';
 import { triggerText } from './paper-order-text';
 import { PaperResults } from './paper-results';
 import { PaperValueChart } from './paper-value-chart';
@@ -38,6 +39,11 @@ export class PaperPage {
     if (!record?.orders) return [];
     const names = new Map(record.stocks.map((s) => [s.symbol, s.name]));
     return record.orders.map((o) => ({ ...o, stockName: names.get(o.symbol)!, when: triggerText(o.trigger) }));
+  });
+
+  protected readonly optionFigures = computed(() => {
+    const options = this.record()?.options;
+    return options?.positions.length ? paperOptionFigures(options) : null;
   });
 
   protected readonly tone = profitTone;

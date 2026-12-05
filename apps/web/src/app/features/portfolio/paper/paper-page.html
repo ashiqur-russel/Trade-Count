@@ -86,6 +86,56 @@
     </div>
   </section>
 
+  @if (optionFigures(); as o) {
+    <section class="ledger" aria-labelledby="options-title">
+      <h2 id="options-title">Option calls</h2>
+      <p class="muted">
+        Paper calls with their own {{ r.options!.startCash | euro }} of cash. One contract covers 100
+        shares and the most a call can lose is what it cost. Option cash {{ o.cash | euro }}, value
+        with open calls {{ o.value | euro }},
+        <span [attr.data-tone]="tone(o.profit)">{{ o.profit | signedEuro }}</span> result.
+      </p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Call</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="num">Strike</th>
+              <th scope="col">Expires</th>
+              <th scope="col" class="num">Break-even</th>
+              <th scope="col" class="num">Stock</th>
+              <th scope="col" class="num">Paid</th>
+              <th scope="col" class="num">Worth</th>
+              <th scope="col" class="num">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of o.rows; track c.id) {
+              <tr>
+                <td>{{ c.contracts }} × {{ c.underlying }} call</td>
+                <td>
+                  <tc-pill [tone]="c.status === 'open' ? 'accent' : 'neutral'">{{
+                    c.status === 'open' ? 'Open' : c.reason === 'expired' ? 'Expired' : 'Sold'
+                  }}</tc-pill>
+                </td>
+                <td class="num">{{ c.strikeUsd }} $</td>
+                <td class="date">{{ c.expiry | displayDate }}</td>
+                <td class="num">{{ c.breakEvenUsd }} $</td>
+                <td class="num">{{ c.stockUsd ? c.stockUsd + ' $' : '–' }}</td>
+                <td class="num">{{ c.costEur | euro }}</td>
+                <td class="num">{{ c.valueEur !== undefined ? (c.valueEur | euro) : '–' }}</td>
+                <td class="num" [attr.data-tone]="c.profit ? tone(c.profit) : null">
+                  {{ c.profit ? (c.profit | signedEuro) : '–' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
   <section class="ledger" aria-labelledby="orders-title">
     <h2 id="orders-title">Waiting orders</h2>
     <p class="muted">
